@@ -1,9 +1,10 @@
+import AppHeader from "@/components/AppHeader";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import * as SecureStore from "expo-secure-store";
-import { router } from "expo-router";
-import { logout } from "@/utils/logout";
 import {
   ScrollView,
   StyleSheet,
@@ -11,8 +12,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Feather, MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
-import AppHeader from "@/components/AppHeader";
 
 export default function HomeScreen() {
   const [user, setUser] = useState<any>(null);
@@ -41,7 +40,7 @@ export default function HomeScreen() {
       <StatusBar style="light" />
 
       <AppHeader
-        title={user?.name ?? "Dooro"}
+        title={user?.full_name ?? "Dooro"}
         subtitle="Welcome Back 👋"
         showBack={false}
         rightIcon="add"
@@ -115,20 +114,22 @@ export default function HomeScreen() {
           <TouchableOpacity
             style={styles.actionCard}
             activeOpacity={0.85}
-            onPress={() => {}}
+            onPress={() => router.push("/faq-screen")}
           >
             <LinearGradient
               colors={["#c42d6a", "#e8558e"]}
               style={styles.actionIconWrap}
             >
-              <Ionicons name="call-outline" size={22} color="#fff" />
+              <MaterialCommunityIcons
+                name="help-circle-outline"
+                size={22}
+                color="#fff"
+              />
             </LinearGradient>
 
-            <Text style={styles.actionTitle}>Support</Text>
-            <Text style={styles.actionSub}>Get instant help</Text>
+            <Text style={styles.actionTitle}>FAQs</Text>
+            <Text style={styles.actionSub}>Find quick answers</Text>
           </TouchableOpacity>
-
-       
         </View>
 
         {/* Coverage */}
@@ -186,7 +187,10 @@ export default function HomeScreen() {
         </View>
 
         {/* CTA */}
-        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/claim-screen")}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => router.push("/claim-screen")}
+        >
           <LinearGradient
             colors={["#c42d6a", "#e8558e"]}
             start={{ x: 0, y: 0 }}

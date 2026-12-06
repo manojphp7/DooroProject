@@ -1,9 +1,9 @@
 // app/register.tsx
 
+import { API_CONFIG } from "@/config/api";
 import { LinearGradient } from "expo-linear-gradient";
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -112,7 +112,7 @@ export default function RegisterScreen({ navigation }: any) {
     try {
       setLoading(true);
 
-      const response = await fetch("http://10.0.2.2:8000/api/auth/register", {
+      const response = await fetch(API_CONFIG.REGISTER, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -277,7 +277,6 @@ export default function RegisterScreen({ navigation }: any) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
     </View>
   );
 }

@@ -24,7 +24,6 @@ import {
   View,
 } from "react-native";
 
-
 export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,20 +32,22 @@ export default function LoginScreen({ navigation }: any) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
-useEffect(() => {
-  GoogleSignin.configure({
-    webClientId: GOOGLE_CONFIG.webClientId,
-    offlineAccess: true,
-    scopes: ["profile", "email"],
-  });
-}, []);
+  useEffect(() => {
+    GoogleSignin.configure({
+      webClientId: GOOGLE_CONFIG.webClientId,
+      offlineAccess: true,
+      scopes: ["profile", "email"],
+    });
+  }, []);
 
   const handleGoogleLogin = async () => {
     try {
       setGoogleLoading(true);
 
       // Step 1 — Google se user info lo
-      await GoogleSignin.hasPlayServices();
+      if (Platform.OS === "android") {
+        await GoogleSignin.hasPlayServices();
+      }
 
       const userInfo = await GoogleSignin.signIn();
       const user = userInfo.data?.user;
@@ -57,25 +58,22 @@ useEffect(() => {
       }
 
       // Step 2 — Laravel API call
-      const response = await fetch(
-        "http://10.0.2.2:8000/api/auth/social-login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            provider: "google",
-            provider_id: user.id,
-            name: user.name,
-            email: user.email,
-            avatar: user.photo,
-          }),
-        }
-      );
+      const response = await fetch(API_CONFIG.SOCIAL_LOGIN, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          provider: "google",
+          provider_id: user.id,
+          name: user.name,
+          email: user.email,
+          avatar: user.photo,
+        }),
+      });
 
       const data = await response.json();
-      console.log(data)
+      console.log(data);
 
       if (!response.ok) {
         throw new Error(data.message || "Login failed");
@@ -97,7 +95,11 @@ useEffect(() => {
       console.log("SESSION SAVED:", sessionData);
 
       // Step 4 — Navigate
+      console.log("BEFORE HOME NAVIGATION");
+
       router.replace("/home");
+
+      console.log("AFTER HOME NAVIGATION");
 
       Alert.alert("Success!", `Welcome, ${sessionData.full_name}!`);
     } catch (error: any) {
@@ -117,18 +119,16 @@ useEffect(() => {
     }
   };
 
- const handleSignIn = async () => {
-  if (!email.trim() || !password.trim()) {
-    Alert.alert("Error", "Please enter email and password");
-    return;
-  }
+  const handleSignIn = async () => {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert("Error", "Please enter email and password");
+      return;
+    }
 
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const response = await fetch(
-      API_CONFIG.LOGIN,
-      {
+      const response = await fetch(API_CONFIG.LOGIN, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -138,38 +138,29 @@ useEffect(() => {
           email: email.trim(),
           password: password,
         }),
+      });
+
+      const data = await response.json();
+
+      console.log("LOGIN RESPONSE:", data);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
       }
-    );
 
-    const data = await response.json();
+      // token save
+      await SecureStore.setItemAsync("token", data.token);
 
-    console.log("LOGIN RESPONSE:", data);
+      // user save
+      await SecureStore.setItemAsync("user", JSON.stringify(data.user));
 
-    if (!response.ok) {
-      throw new Error(data.message || "Login failed");
+      router.replace("/home");
+    } catch (error: any) {
+      Alert.alert("Login Failed", error.message || "Something went wrong");
+    } finally {
+      setLoading(false);
     }
-
-    // token save
-    await SecureStore.setItemAsync("token", data.token);
-
-    // user save
-    await SecureStore.setItemAsync(
-      "user",
-      JSON.stringify(data.user)
-    );
-
-
-    router.replace("/home");
-
-  } catch (error: any) {
-    Alert.alert(
-      "Login Failed",
-      error.message || "Something went wrong"
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   return (
     <View style={styles.container}>
@@ -249,14 +240,13 @@ useEffect(() => {
             </TouchableOpacity>
           </View>
 
-
           {/* Forgot */}
           <TouchableOpacity
-          style={styles.forgotWrap}
-          onPress={() => router.push("/forgot-password")}
-        >
-          <Text style={styles.forgotText}>Forgot password?</Text>
-        </TouchableOpacity>
+            style={styles.forgotWrap}
+            onPress={() => router.push("/forgot-password")}
+          >
+            <Text style={styles.forgotText}>Forgot password?</Text>
+          </TouchableOpacity>
 
           {/* Sign In Button */}
           <TouchableOpacity
@@ -307,7 +297,6 @@ useEffect(() => {
                 </>
               )}
             </TouchableOpacity>
-         
           </View>
 
           {/* Sign Up */}
@@ -428,25 +417,25 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: "#e5e7eb" },
   dividerText: { fontSize: 11, color: "#6b7280" },
   socialRow: {
-  marginBottom: 24,
-},
- socialBtn: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 8,
-  backgroundColor: "#ffffff",
-  borderWidth: 1,
-  borderColor: "#e5e7eb",
-  borderRadius: 10,
-  paddingVertical: 13,
-  width: "100%",
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 1 },
-  shadowOpacity: 0.05,
-  shadowRadius: 2,
-  elevation: 1,
-},
+    marginBottom: 24,
+  },
+  socialBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 10,
+    paddingVertical: 13,
+    width: "100%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
   socialText: { fontSize: 14, fontWeight: "600", color: "#374151" },
   signupRow: {
     flexDirection: "row",

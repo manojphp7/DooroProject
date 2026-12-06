@@ -1,7 +1,7 @@
-import { Stack, router } from "expo-router";
-import { useEffect } from "react";
-import * as Linking from "expo-linking";
 import { useFonts } from "expo-font";
+import * as Linking from "expo-linking";
+import { Stack, router } from "expo-router";
+import "../global.css";
 
 import {
   DMSans_400Regular,
@@ -9,16 +9,13 @@ import {
   DMSans_700Bold,
 } from "@expo-google-fonts/dm-sans";
 
-import {
-  PlayfairDisplay_700Bold,
-} from "@expo-google-fonts/playfair-display";
-
+import { PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display";
 
 function handleDeepLink(url: string) {
   console.log("Deep link URL:", url);
   const parsed = Linking.parse(url);
   console.log("Parsed FULL:", JSON.stringify(parsed)); // Yeh important hai
-  
+
   const { hostname, queryParams } = parsed;
 
   if (hostname === "reset-password") {
@@ -32,8 +29,7 @@ function handleDeepLink(url: string) {
 }
 
 export default function RootLayout() {
-
-   const [fontsLoaded] = useFonts({
+  const [fontsLoaded] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_700Bold,
@@ -43,7 +39,7 @@ export default function RootLayout() {
   if (!fontsLoaded) {
     return null;
   }
-  
+
   return (
     <Stack initialRouteName="index">
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -60,8 +56,10 @@ export default function RootLayout() {
       <Stack.Screen name="payment-screen" options={{ headerShown: false }} />
       <Stack.Screen name="claim-screen" options={{ headerShown: false }} />
       <Stack.Screen name="create-claim" options={{ headerShown: false }} />
-      <Stack.Screen name="claim-details/[id]" options={{ headerShown: false }}
-    />
+      <Stack.Screen
+        name="claim-details/[id]"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }
