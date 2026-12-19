@@ -4,6 +4,7 @@ import { API_CONFIG } from "@/config/api";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -18,6 +19,17 @@ import {
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
+
+const TERMS_URL = "https://britanniashopfronts.co.uk/term-condition.php";
+const PRIVACY_URL = "https://britanniashopfronts.co.uk/privacy.php";
+
+const openLink = async (url: string) => {
+  try {
+    await WebBrowser.openBrowserAsync(url);
+  } catch {
+    Alert.alert("Error", "Unable to open the link. Please try again.");
+  }
+};
 
 // ─── Icons ─────────────────────────────────────────────────────
 
@@ -133,7 +145,7 @@ export default function RegisterScreen({ navigation }: any) {
         throw new Error(data.message || "Registration failed");
       }
 
-      Alert.alert("Verificaiton Link has been sent to given email address");
+      Alert.alert("Verification link has been sent to your email address");
     } catch (error: any) {
       Alert.alert("Signup Failed", error.message || "Something went wrong");
     } finally {
@@ -274,6 +286,26 @@ export default function RegisterScreen({ navigation }: any) {
             <TouchableOpacity onPress={() => router.back()}>
               <Text style={styles.signupLink}> Sign In</Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Terms & Privacy */}
+          <View style={styles.legalWrap}>
+            <Text style={styles.legalText}>
+              By creating an account, you agree to our{"\n"}
+              <Text
+                style={styles.legalLink}
+                onPress={() => openLink(TERMS_URL)}
+              >
+                Terms & Conditions
+              </Text>{" "}
+              and{" "}
+              <Text
+                style={styles.legalLink}
+                onPress={() => openLink(PRIVACY_URL)}
+              >
+                Privacy Policy
+              </Text>
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -427,5 +459,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#e0377a",
+  },
+
+  // Terms & Privacy (small, centered, below the sign-in row)
+  legalWrap: {
+    marginTop: 22,
+    paddingHorizontal: 12,
+    alignItems: "center",
+  },
+
+  legalText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: "#9ca3af",
+    textAlign: "center",
+  },
+
+  legalLink: {
+    color: "#e0377a",
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
 });

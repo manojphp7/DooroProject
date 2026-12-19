@@ -22,6 +22,80 @@ import {
   View,
 } from "react-native";
 
+const GENERIC_ERROR =
+  "We couldn't submit your claim right now. Please check your details and try again.";
+
+/*
+|--------------------------------------------------------------------------
+| DATE HELPERS
+|--------------------------------------------------------------------------
+*/
+
+const DATE_FORMAT_ERROR =
+  "Please enter the incident date in this format:\nDD/MM/YYYY";
+
+// Only validates. Returns an error message, or null if the date is fine.
+// The value is NOT changed or converted, it is sent to the server as typed.
+const validateIncidentDate = (value: string): string | null => {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+
+  if (!match) return DATE_FORMAT_ERROR;
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+
+  const date = new Date(year, month - 1, day);
+
+  const isRealDate =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+
+  return isRealDate ? null : DATE_FORMAT_ERROR;
+};
+
+/*
+|--------------------------------------------------------------------------
+| FRIENDLY ERROR MESSAGE
+|--------------------------------------------------------------------------
+| Never show raw server / SQL errors to the user.
+*/
+
+const TECHNICAL_PATTERN =
+  /sqlstate|sql|illuminate|exception|stack|query|column|constraint|incorrect (datetime|date)|trace|vendor\/|\.php|undefined|null|syntax/i;
+
+const getFriendlyError = (data: any, status: number): string => {
+  if (status === 401) return "Your session has expired. Please log in again.";
+  if (status === 403) return "You are not allowed to file this claim.";
+  if (status === 413)
+    return "Your photos are too large. Please upload smaller images.";
+  if (status >= 500) return GENERIC_ERROR;
+
+  // Laravel validation errors: { errors: { field: ["msg"] } }
+  if (data?.errors && typeof data.errors === "object") {
+    const messages = Object.values(data.errors)
+      .flat()
+      .filter(
+        (m): m is string => typeof m === "string" && !TECHNICAL_PATTERN.test(m)
+      );
+
+    if (messages.length > 0) return messages.join("\n");
+  }
+
+  const message = data?.message;
+
+  if (
+    typeof message === "string" &&
+    message.trim() &&
+    !TECHNICAL_PATTERN.test(message)
+  ) {
+    return message;
+  }
+
+  return GENERIC_ERROR;
+};
+
 export default function CreateClaimScreen() {
   // ✅ POLICY DATA FROM PROPS / ROUTE PARAMS
   const { policy_id, policy_number, shop_name } = useLocalSearchParams();
@@ -81,8 +155,17 @@ export default function CreateClaimScreen() {
   */
 
   const submitClaim = async () => {
-    if (!claimReason || !incidentDate || !description) {
+    if (!claimReason || !incidentDate.trim() || !description.trim()) {
       Alert.alert("Missing Details", "Please complete all required fields");
+
+      return;
+    }
+
+    // ✅ Validate date format on the app side before hitting the server
+    const dateError = validateIncidentDate(incidentDate);
+
+    if (dateError) {
+      Alert.alert("Invalid Date", dateError);
 
       return;
     }
@@ -98,9 +181,11 @@ export default function CreateClaimScreen() {
 
       formData.append("reason", claimReason);
 
-      formData.append("description", description);
+      formData.append("description", description.trim());
 
-      formData.append("incident_date", incidentDate);
+      // ✅ User types DD/MM/YYYY, server (MySQL) needs YYYY-MM-DD
+      const [dd, mm, yyyy] = incidentDate.trim().split("/");
+      formData.append("incident_date", `${yyyy}-${mm}-${dd}`);
 
       // ✅ IMAGES
       images.forEach((img, index) => {
@@ -116,18 +201,19 @@ export default function CreateClaimScreen() {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
-          "Content-Type": "multipart/form-data",
+          // NOTE: don't set Content-Type manually for FormData,
+          // fetch adds the correct multipart boundary itself.
         },
         body: formData,
       });
 
-      
-      const data = await response.json();
+      // Server may return HTML on a crash, so don't let json() throw
+      const data = await response.json().catch(() => null);
 
-      console.log(data);
+      console.log("CLAIM RESPONSE:", response.status, data);
 
       if (!response.ok) {
-        Alert.alert("Error", data.message || "Claim submission failed");
+        Alert.alert("Claim Failed", getFriendlyError(data, response.status));
 
         return;
       }
@@ -139,9 +225,12 @@ export default function CreateClaimScreen() {
 
       router.back();
     } catch (error) {
-      console.log(error);
+      console.log("CLAIM ERROR:", error);
 
-      Alert.alert("Error", "Something went wrong");
+      Alert.alert(
+        "Connection Problem",
+        "Unable to reach the server. Please check your internet connection and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -161,6 +250,7 @@ export default function CreateClaimScreen() {
       <ScrollView
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* POLICY CARD */}
         <View style={styles.card}>
@@ -221,6 +311,7 @@ export default function CreateClaimScreen() {
             placeholderTextColor="#9ca3af"
             value={incidentDate}
             onChangeText={setIncidentDate}
+            maxLength={10}
             style={styles.input}
           />
         </View>

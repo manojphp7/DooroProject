@@ -9,6 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -24,6 +25,17 @@ import {
   View,
 } from "react-native";
 
+const TERMS_URL = "https://britanniashopfronts.co.uk/term-condition.php";
+const PRIVACY_URL = "https://britanniashopfronts.co.uk/privacy.php";
+
+const openLink = async (url: string) => {
+  try {
+    await WebBrowser.openBrowserAsync(url);
+  } catch {
+    Alert.alert("Error", "Unable to open the link. Please try again.");
+  }
+};
+
 export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +43,7 @@ export default function LoginScreen({ navigation }: any) {
   const [focused, setFocused] = useState<"email" | "password" | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -120,6 +133,7 @@ export default function LoginScreen({ navigation }: any) {
   };
 
   const handleSignIn = async () => {
+    setLoginError("");
     if (!email.trim() || !password.trim()) {
       Alert.alert("Error", "Please enter email and password");
       return;
@@ -156,7 +170,7 @@ export default function LoginScreen({ navigation }: any) {
 
       router.replace("/home");
     } catch (error: any) {
-      Alert.alert("Login Failed", error.message || "Something went wrong");
+      setLoginError(error.message || "login details incorrect");
     } finally {
       setLoading(false);
     }
@@ -195,6 +209,11 @@ export default function LoginScreen({ navigation }: any) {
           <Text style={styles.welcomeTitle}>Welcome back</Text>
           <Text style={styles.welcomeSub}>Sign in to your account</Text>
 
+          {loginError ? (
+            <Text style={{ color: "red", fontSize: 13, marginBottom: 12 }}>
+              {loginError}
+            </Text>
+          ) : null}
           {/* Email / Username */}
           <Text style={styles.label}>Email or Username</Text>
           <View
@@ -305,6 +324,26 @@ export default function LoginScreen({ navigation }: any) {
             <TouchableOpacity onPress={() => router.push("/register")}>
               <Text style={styles.signupLink}>Sign up free</Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Terms & Privacy */}
+          <View style={styles.legalWrap}>
+            <Text style={styles.legalText}>
+              By continuing, you agree to our{" "}
+              <Text
+                style={styles.legalLink}
+                onPress={() => openLink(TERMS_URL)}
+              >
+                Terms & Conditions
+              </Text>{" "}
+              and{" "}
+              <Text
+                style={styles.legalLink}
+                onPress={() => openLink(PRIVACY_URL)}
+              >
+                Privacy Policy
+              </Text>
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -444,4 +483,22 @@ const styles = StyleSheet.create({
   },
   signupText: { fontSize: 14, color: "#6b7280" },
   signupLink: { fontSize: 14, fontWeight: "600", color: "#e0377a" },
+
+  // Terms & Privacy (small, centered, below the sign-up row)
+  legalWrap: {
+    marginTop: 22,
+    paddingHorizontal: 12,
+    alignItems: "center",
+  },
+  legalText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: "#9ca3af",
+    textAlign: "center",
+  },
+  legalLink: {
+    color: "#e0377a",
+    fontWeight: "600",
+    textDecorationLine: "underline",
+  },
 });
